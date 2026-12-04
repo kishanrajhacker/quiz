@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin Panel</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #f3f5f9; color: #1c2434; }
+  header { background: #1c2434; color: #fff; padding: 18px 16px; text-align: center; }
+  header h1 { margin: 0; font-size: 22px; }
+  main { max-width: 860px; margin: 0 auto; padding: 16px; }
+  .card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  h2 { margin: 0 0 12px; font-size: 18px; }
+  label.lbl { display: block; font-weight: 600; margin: 10px 0 4px; }
+  textarea, select, input[type=text] { width: 100%; padding: 10px; border: 2px solid #dfe3ee; border-radius: 8px; font-size: 16px; font-family: inherit; background: #fff; }
+  textarea:focus, select:focus, input[type=text]:focus { outline: none; border-color: #2d4fd6; }
+  .hint { font-size: 13px; color: #6b738c; margin: 4px 0 0; line-height: 1.5; }
+  button { font-family: inherit; }
+  button.big { margin-top: 14px; width: 100%; color: #fff; border: 0; border-radius: 8px; padding: 13px; font-size: 17px; cursor: pointer; }
+  button.green { background: #1f9d3f; }
+  button.blue { background: #2d4fd6; }
+  button.big:disabled { opacity: .6; }
+  .inline { display: flex; gap: 8px; }
+  .inline button { flex: none; background: #2d4fd6; color: #fff; border: 0; border-radius: 8px; padding: 0 18px; font-size: 16px; cursor: pointer; }
+  .msg { margin-top: 10px; padding: 10px; border-radius: 8px; display: none; }
+  .msg.ok { display: block; background: #e6f7ea; color: #146b2b; }
+  .msg.bad { display: block; background: #fdeaea; color: #a31f1f; }
+  .summary { background: #eef1ff; border-radius: 8px; padding: 10px; margin: 12px 0; font-weight: 600; }
+  .empty { text-align: center; color: #6b738c; padding: 16px; }
+
+  /* preview के सवाल */
+  .qitem { border: 1px solid #dfe3ee; border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+  .qitem.missing { border-color: #d93636; background: #fff6f6; }
+  .qitem.broken { border-color: #d93636; background: #fff6f6; color: #a31f1f; }
+  .qitem .t { font-weight: 600; margin: 0 0 6px; }
+  .qitem ul { margin: 0 0 8px; padding-left: 20px; }
+  .qitem li.ans { color: #146b2b; font-weight: 700; }
+  .qitem .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .qitem .row select { width: auto; padding: 6px 10px; }
+
+  button.del { background: #d93636; color: #fff; border: 0; border-radius: 8px; padding: 8px 14px; cursor: pointer; font-size: 14px; }
+  button.reset { background: #f08a00; color: #fff; border: 0; border-radius: 8px; padding: 8px 14px; cursor: pointer; font-size: 14px; }
+  button.small { padding: 4px 10px; font-size: 13px; }
+
+  /* switch */
+  .switch { position: relative; display: inline-block; width: 46px; height: 26px; flex: none; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: #b9bfd1; border-radius: 26px; transition: .2s; cursor: pointer; }
+  .slider:before { content: ""; position: absolute; height: 20px; width: 20px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: .2s; }
+  .switch input:checked + .slider { background: #1f9d3f; }
+  .switch input:checked + .slider:before { transform: translateX(20px); }
+  .swrow { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+  .swrow .off { color: #a31f1f; font-weight: 600; }
+  .swrow .on { color: #146b2b; font-weight: 600; }
+  .uploadsw { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-weight: 600; }
+
+  /* chapter / test list */
+  .chapter { border: 2px solid #dfe3ee; border-radius: 12px; padding: 12px; margin-bottom: 14px; }
+  .chapter.hidden-item { background: #f6f6f8; }
+  .chead { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .chead h3 { margin: 0; font-size: 18px; }
+  .ctrl { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .test { border: 1px solid #dfe3ee; border-radius: 10px; padding: 10px; margin-top: 10px; background: #fff; }
+  .test.hidden-item { background: #f6f6f8; }
+  .thead { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .tname { font-weight: 700; }
+  .tmeta { font-size: 13px; color: #6b738c; }
+  details.qs { margin-top: 8px; }
+  details.qs summary { cursor: pointer; font-size: 14px; color: #2d4fd6; }
+  .qrow { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; padding: 6px 0; border-bottom: 1px dashed #dfe3ee; font-size: 14px; }
+  .badge { display: inline-block; background: #fdeaea; color: #a31f1f; border-radius: 6px; padding: 2px 8px; font-size: 12px; font-weight: 700; margin-left: 6px; }
+  footer { text-align: center; padding: 16px; font-size: 13px; }
+  footer a { color: #2d4fd6; }
+</style>
+</head>
+<body>
+<header><h1>🛠️ Admin Panel</h1></header>
+<main>
+
+  <!-- ============ 1. Chapter बनाओ ============ -->
+  <div class="card">
+    <h2>📚 नया Chapter बनाएँ</h2>
+    <div class="inline">
+      <input type="text" id="chapterName" placeholder="Chapter का नाम (जैसे: मानव स्वास्थ्य और रोग)">
+      <button id="addChapterBtn">जोड़ें</button>
+    </div>
+    <div class="msg" id="chMsg"></div>
+  </div>
+
+  <!-- ============ 2. Test अपलोड करो ============ -->
+  <div class="card">
+    <h2>📋 नया Test अपलोड करें (PDF से Paste)</h2>
+
+    <label class="lbl" for="chapterSel">किस Chapter में डालना है?</label>
+    <select id="chapterSel"></select>
+
+    <label class="lbl" for="testName">Test का नाम</label>
+    <input type="text" id="testName" placeholder="जैसे: Test 1 या Part 1">
+
+    <label class="lbl" for="bulk">सवाल (यहाँ Paste करें)</label>
+    <textarea id="bulk" rows="10"></textarea>
+    <p class="hint">
+      हर सवाल <b>1.</b> या <b>Q1.</b> या <b>1)</b> से शुरू हो, और विकल्प <b>(A) (B) (C) (D)</b> या <b>A) B) C) D)</b> के साथ हों।
+      "भाग 2 – ..." जैसी हेडिंग अपने आप हट जाती है।
+    </p>
+
+    <label class="lbl" for="keybox">उत्तर कुंजी (Answer Key) – अगर सवालों के साथ उत्तर नहीं लिखे हैं</label>
+    <textarea id="keybox" rows="4"></textarea>
+    <p class="hint">
+      जैसे: <b>1-B, 2-C, 3-A</b> या तालिका (प्रश्न | सही विकल्प)। अगर हर सवाल के नीचे <b>उत्तर: B</b> लिखा है तो खाली छोड़ सकते हो।
+    </p>
+
+    <button class="big blue" id="previewBtn">👀 पहले जाँचो (Preview)</button>
+
+    <div id="previewBox" style="display:none">
+      <div class="summary" id="previewSummary"></div>
+      <div id="previewList"></div>
+
+      <div class="uploadsw">
+        <label class="switch"><input type="checkbox" id="visibleChk" checked><span class="slider"></span></label>
+        <span>अपलोड होते ही Main page पर दिखे (बंद रखोगे तो छिपा रहेगा)</span>
+      </div>
+
+      <button class="big green" id="saveAllBtn">✅ यह Test Database में जोड़ें</button>
+    </div>
+    <div class="msg" id="bulkMsg"></div>
+  </div>
+
+  <!-- ============ 3. सारे Chapter और Test ============ -->
+  <div class="card">
+    <h2>🗂️ Chapters और Tests (यहीं से सब संभालो)</h2>
+    <p class="hint" style="margin-bottom:12px">
+      <b>Switch चालू</b> = Main page पर दिखेगा &nbsp;|&nbsp; <b>Switch बंद</b> = Main page से हट जाएगा, पर Database में बचा रहेगा (दोबारा चालू करके वापस दिखा सकते हो)।<br>
+      <b>🔄 Reset</b> = जिन users ने Test पूरा कर लिया है वे दोबारा दे सकेंगे। &nbsp;|&nbsp; <b>🗑️ Delete</b> = Database से हमेशा के लिए हट जाएगा।
+    </p>
+    <div id="manage"></div>
+  </div>
+
+</main>
+<footer><a href="index.html">← Quiz पेज पर जाएँ</a></footer>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getDatabase, ref, push, update, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyC-Y_D0d_YeTC3xF3ckw44GxfW6pAJahmg",
+  authDomain: "coching-58720.firebaseapp.com",
+  databaseURL: "https://coching-58720-default-rtdb.firebaseio.com",
+  projectId: "coching-58720",
+  storageBucket: "coching-58720.firebasestorage.app",
+  messagingSenderId: "711087344030",
+  appId: "1:711087344030:web:92af5e32cae15680dfae8f"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+/*
+  Database में डेटा ऐसे रखा जाएगा:
+  questions/v2/chapters/{chapterId}   -> {name, visible, createdAt}
+  questions/v2/tests/{testId}         -> {chapterId, name, visible, resetVersion, count, createdAt}
+  questions/v2/questions/{testId}/{questionId} -> {question, options, correct, createdAt}
+*/
+const ROOT = "questions/v2";
+const rootRef = ref(db, ROOT);
+const chaptersRef = ref(db, ROOT + "/chapters");
+const testsRef = ref(db, ROOT + "/tests");
+const qsRef = ref(db, ROOT + "/questions");
+
+let chapters = {};
+let tests = {};
+let qs = {};
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+function sorted(obj) {
+  return Object.entries(obj || {})
+    .map(([id, v]) => ({ id, ...v }))
+    .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+}
+function show(msgEl, text, ok) {
+  msgEl.textContent = text;
+  msgEl.className = "msg " + (ok ? "ok" : "bad");
+}
+
+/* =====================================================
+   हिस्सा 1: Chapter बनाना
+   ===================================================== */
+const chMsg = document.getElementById("chMsg");
+
+document.getElementById("addChapterBtn").addEventListener("click", async () => {
+  const input = document.getElementById("chapterName");
+  const name = input.value.trim();
+  if (!name) return show(chMsg, "पहले Chapter का नाम लिखें।", false);
+  try {
+    await push(chaptersRef, { name, visible: true, createdAt: Date.now() });
+    show(chMsg, "Chapter बन गया ✅", true);
+    input.value = "";
+  } catch (e) {
+    show(chMsg, "नहीं बन पाया: " + e.message, false);
+  }
+});
+
+function fillChapterSelect() {
+  const sel = document.getElementById("chapterSel");
+  const old = sel.value;
+  sel.innerHTML = "";
+  const list = sorted(chapters);
+  if (list.length === 0) {
+    const o = el("option", "", "— पहले ऊपर से Chapter बनाएँ —");
+    o.value = "";
+    sel.appendChild(o);
+    return;
+  }
+  list.forEach((c) => {
+    const o = el("option", "", c.name);
+    o.value = c.id;
+    sel.appendChild(o);
+  });
+  if (old && chapters[old]) sel.value = old;
+}
+
+/* =====================================================
+   हिस्सा 2: Paste किए text को सवालों में बदलना
+   ===================================================== */
+const LETTER_TO_INDEX = { a: 0, b: 1, c: 2, d: 3, "क": 0, "ख": 1, "ग": 2, "घ": 3 };
+
+const OPT_SETS = [
+  { letters: ["A", "B", "C", "D"], numeric: false },
+  { letters: ["क", "ख", "ग", "घ"], numeric: false },
+  { letters: ["1", "2", "3", "4"], numeric: true }
+];
+
+const HEADING_WORDS = "(?:भाग|पार्ट|Part|अध्याय|Chapter|Section|खंड|विभाग)";
+const HEADING_LINE = new RegExp("^\\s*" + HEADING_WORDS + "\\s+[0-9IVXivx]+(?:\\s|[-–—:.]|$)", "i");
+const HEADING_TAIL = new RegExp("\\s+" + HEADING_WORDS + "\\s+[0-9IVXivx]+\\s*[-–—:.].*$", "i");
+
+function markerRegex(set, i) {
+  const l = set.letters[i];
+  if (set.numeric) return new RegExp("(?:^|\\s)\\(" + l + "\\)\\s*", "i");
+  return new RegExp("(?:^|\\s)(?:\\(" + l + "\\)|" + l + "[\\).:])\\s*", "i");
+}
+
+function splitOptions(text) {
+  for (const set of OPT_SETS) {
+    let pos = 0;
+    const found = [];
+    for (let i = 0; i < 4; i++) {
+      const m = markerRegex(set, i).exec(text.slice(pos));
+      if (!m) { found.length = 0; break; }
+      const start = pos + m.index;
+      const end = start + m[0].length;
+      found.push({ start, end });
+      pos = end;
+    }
+    if (found.length === 4) {
+      const q = text.slice(0, found[0].start).trim();
+      const opts = found.map((f, i) => text.slice(f.end, i < 3 ? found[i + 1].start : text.length).trim());
+      opts[3] = opts[3].replace(HEADING_TAIL, "").trim();
+      return { q, opts };
+    }
+  }
+  return null;
+}
+
+function splitBlocks(raw) {
+  const lines = raw.replace(/\r/g, "").split("\n");
+  const startRe = /^\s*(?:Q\.?\s*|प्र(?:श्न)?\.?\s*)?(\d+)\s*[.)]\s+(.*)$/i;
+  const blocks = [];
+  let cur = null;
+
+  for (const line of lines) {
+    if (HEADING_LINE.test(line)) continue;
+    const m = startRe.exec(line);
+    if (m && (!cur || splitOptions(cur.text))) {
+      cur = { num: Number(m[1]), text: m[2].trim() };
+      blocks.push(cur);
+      continue;
+    }
+    if (cur && line.trim()) cur.text += " " + line.trim();
+  }
+  return blocks;
+}
+
+function pullInlineAnswer(text) {
+  const re = /(?:उत्तर|Ans(?:wer)?\.?)\s*(?:[:\-–=]\s*)?\(?([A-Da-dकखगघ])\)?(?=\s|$|[.,])/i;
+  const m = re.exec(text);
+  if (!m) return { text, correct: null };
+  return {
+    text: (text.slice(0, m.index) + " " + text.slice(m.index + m[0].length)).trim(),
+    correct: LETTER_TO_INDEX[m[1].toLowerCase()]
+  };
+}
+
+function parseKey(text) {
+  const map = {};
+  const re = /(\d+)\s*[-–.):=]*\s*\(?([A-Da-dकखगघ])\)?(?![A-Za-z])/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    map[Number(m[1])] = LETTER_TO_INDEX[m[2].toLowerCase()];
+  }
+  return map;
+}
+
+let parsed = [];
+
+function runParse() {
+  const raw = document.getElementById("bulk").value;
+  const key = parseKey(document.getElementById("keybox").value);
+  const blocks = splitBlocks(raw);
+
+  parsed = blocks.map((b) => {
+    const inline = pullInlineAnswer(b.text);
+    const sp = splitOptions(inline.text);
+    if (!sp || !sp.q || sp.opts.some((o) => !o)) {
+      return { num: b.num, error: true, raw: b.text };
+    }
+    let correct = inline.correct;
+    if (correct === null && key[b.num] !== undefined) correct = key[b.num];
+    return { num: b.num, question: sp.q, options: sp.opts, correct };
+  });
+}
+
+/* =====================================================
+   हिस्सा 3: Preview और Test सेव करना
+   ===================================================== */
+const bulkMsg = document.getElementById("bulkMsg");
+
+function renderPreview() {
+  const box = document.getElementById("previewBox");
+  const listEl = document.getElementById("previewList");
+  const summary = document.getElementById("previewSummary");
+  listEl.innerHTML = "";
+
+  if (parsed.length === 0) {
+    box.style.display = "none";
+    show(bulkMsg, "कोई सवाल नहीं मिला। सवाल 1. या Q1. से शुरू होने चाहिए।", false);
+    return;
+  }
+  bulkMsg.className = "msg";
+  box.style.display = "block";
+
+  const good = parsed.filter((p) => !p.error);
+  const broken = parsed.length - good.length;
+  const missing = good.filter((p) => p.correct === null).length;
+
+  summary.textContent =
+    "मिले: " + parsed.length + " सवाल  |  ठीक: " + good.length +
+    (broken ? "  |  ❌ समझ नहीं आए: " + broken : "") +
+    (missing ? "  |  ⚠️ उत्तर बाकी: " + missing : "");
+
+  parsed.forEach((p, i) => {
+    const item = document.createElement("div");
+
+    if (p.error) {
+      item.className = "qitem broken";
+      item.textContent = "❌ सवाल " + p.num + " के 4 विकल्प नहीं पहचान पाए: " + p.raw.slice(0, 160) + (p.raw.length > 160 ? "…" : "");
+      listEl.appendChild(item);
+      return;
+    }
+
+    item.className = "qitem" + (p.correct === null ? " missing" : "");
+    item.appendChild(el("p", "t", p.num + ". " + p.question));
+
+    const ul = document.createElement("ul");
+    p.options.forEach((o, idx) => {
+      const li = el("li", idx === p.correct ? "ans" : "", "(" + "ABCD"[idx] + ") " + o + (idx === p.correct ? "  ✓" : ""));
+      ul.appendChild(li);
+    });
+    item.appendChild(ul);
+
+    const row = el("div", "row");
+    const sel = document.createElement("select");
+    const o0 = el("option", "", "— सही उत्तर चुनें —");
+    o0.value = "";
+    sel.appendChild(o0);
+    "ABCD".split("").forEach((L, idx) => {
+      const o = el("option", "", L);
+      o.value = idx;
+      if (p.correct === idx) o.selected = true;
+      sel.appendChild(o);
+    });
+    sel.addEventListener("change", () => {
+      p.correct = sel.value === "" ? null : Number(sel.value);
+      renderPreview();
+    });
+    row.appendChild(sel);
+
+    const rm = el("button", "del", "हटाएँ");
+    rm.addEventListener("click", () => {
+      parsed.splice(i, 1);
+      renderPreview();
+    });
+    row.appendChild(rm);
+
+    item.appendChild(row);
+    listEl.appendChild(item);
+  });
+}
+
+document.getElementById("previewBtn").addEventListener("click", () => {
+  if (!document.getElementById("bulk").value.trim()) {
+    return show(bulkMsg, "पहले सवाल Paste करें।", false);
+  }
+  runParse();
+  renderPreview();
+});
+
+document.getElementById("saveAllBtn").addEventListener("click", async () => {
+  const chapterId = document.getElementById("chapterSel").value;
+  const name = document.getElementById("testName").value.trim();
+  const visible = document.getElementById("visibleChk").checked;
+  const good = parsed.filter((p) => !p.error);
+
+  if (!chapterId) return show(bulkMsg, "पहले Chapter चुनें (या ऊपर से नया बनाएँ)।", false);
+  if (!name) return show(bulkMsg, "Test का नाम लिखें।", false);
+  if (good.length === 0) return show(bulkMsg, "जोड़ने लायक कोई सवाल नहीं है।", false);
+  if (good.some((p) => p.correct === null)) {
+    return show(bulkMsg, "कुछ सवालों का सही उत्तर नहीं चुना है (लाल बॉक्स)। पहले उनका उत्तर चुनें।", false);
+  }
+
+  const btn = document.getElementById("saveAllBtn");
+  btn.disabled = true;
+  try {
+    const testId = push(testsRef).key;
+    const base = Date.now();
+    const updates = {};
+    updates["tests/" + testId] = { chapterId, name, visible, resetVersion: 0, count: good.length, createdAt: base };
+    good.forEach((p, i) => {
+      const qid = push(qsRef).key;
+      updates["questions/" + testId + "/" + qid] = {
+        question: p.question, options: p.options, correct: p.correct, createdAt: base + i
+      };
+    });
+    await update(rootRef, updates);
+    show(bulkMsg, "Test जुड़ गया ✅ (" + good.length + " सवाल)" + (visible ? "" : " – अभी Main page पर छिपा है"), true);
+    document.getElementById("bulk").value = "";
+    document.getElementById("keybox").value = "";
+    document.getElementById("testName").value = "";
+    document.getElementById("previewBox").style.display = "none";
+    parsed = [];
+  } catch (e) {
+    show(bulkMsg, "Test नहीं जुड़ पाया: " + e.message, false);
+  }
+  btn.disabled = false;
+});
+
+/* =====================================================
+   हिस्सा 4: Chapters / Tests संभालना
+   ===================================================== */
+const manageEl = document.getElementById("manage");
+const openTests = new Set();   // कौन-कौन से "प्रश्न देखें" खुले हैं (लिस्ट दोबारा बनने पर बंद न हों)
+
+function makeSwitch(checked, onChange) {
+  const lab = el("label", "switch");
+  const inp = document.createElement("input");
+  inp.type = "checkbox";
+  inp.checked = checked;
+  inp.addEventListener("change", () => onChange(inp.checked));
+  lab.append(inp, el("span", "slider"));
+  return lab;
+}
+
+function switchRow(visible, onChange) {
+  const row = el("div", "swrow");
+  row.appendChild(makeSwitch(visible, onChange));
+  row.appendChild(el("span", visible ? "on" : "off", visible ? "Main page पर दिख रहा है" : "Main page से छिपा है"));
+  return row;
+}
+
+async function safe(fn) {
+  try { await fn(); } catch (e) { alert("काम नहीं हो पाया: " + e.message); }
+}
+
+function renderManage() {
+  manageEl.innerHTML = "";
+  const chs = sorted(chapters);
+
+  if (chs.length === 0) {
+    manageEl.appendChild(el("div", "empty", "अभी कोई Chapter नहीं है। ऊपर से बनाएँ।"));
+    return;
+  }
+
+  chs.forEach((c) => {
+    const chVisible = c.visible !== false;
+    const wrap = el("div", "chapter" + (chVisible ? "" : " hidden-item"));
+
+    // ---- Chapter की ऊपरी पट्टी ----
+    const head = el("div", "chead");
+    const title = el("h3", "", "📚 " + c.name);
+    if (!chVisible) title.appendChild(el("span", "badge", "छिपा हुआ"));
+    head.appendChild(title);
+
+    const ctrl = el("div", "ctrl");
+    ctrl.appendChild(switchRow(chVisible, (v) => safe(() => update(ref(db, ROOT + "/chapters/" + c.id), { visible: v }))));
+
+    const chTests = sorted(tests).filter((t) => t.chapterId === c.id);
+    const delCh = el("button", "del", "🗑️ Chapter Delete");
+    delCh.addEventListener("click", () => {
+      if (!confirm("सावधान! Chapter \"" + c.name + "\" और इसके सारे " + chTests.length + " Test Database से हमेशा के लिए हट जाएँगे। पक्का?")) return;
+      const upd = { ["chapters/" + c.id]: null };
+      chTests.forEach((t) => {
+        upd["tests/" + t.id] = null;
+        upd["questions/" + t.id] = null;
+      });
+      safe(() => update(rootRef, upd));
+    });
+    ctrl.appendChild(delCh);
+    head.appendChild(ctrl);
+    wrap.appendChild(head);
+
+    // ---- इस Chapter के Tests ----
+    if (chTests.length === 0) {
+      wrap.appendChild(el("div", "empty", "इस Chapter में अभी कोई Test नहीं है।"));
+    }
+
+    chTests.forEach((t) => {
+      const tVisible = t.visible !== false;
+      const tbox = el("div", "test" + (tVisible ? "" : " hidden-item"));
+
+      const qList = sorted(qs[t.id]);
+
+      const th = el("div", "thead");
+      const info = el("div");
+      const nm = el("div", "tname", t.name);
+      if (!tVisible) nm.appendChild(el("span", "badge", "छिपा हुआ"));
+      info.appendChild(nm);
+      info.appendChild(el("div", "tmeta", qList.length + " सवाल"));
+      th.appendChild(info);
+
+      const tc = el("div", "ctrl");
+      tc.appendChild(switchRow(tVisible, (v) => safe(() => update(ref(db, ROOT + "/tests/" + t.id), { visible: v }))));
+
+      const rs = el("button", "reset", "🔄 Reset");
+      rs.title = "जिन्होंने यह Test पूरा कर लिया है, वे दोबारा दे सकेंगे";
+      rs.addEventListener("click", () => {
+        if (!confirm("\"" + t.name + "\" Reset करें? जिन users ने यह Test पूरा किया था वे इसे फिर से दे पाएँगे।")) return;
+        safe(async () => {
+          await update(ref(db, ROOT + "/tests/" + t.id), { resetVersion: Date.now() });
+          alert("Reset हो गया ✅ अब users यह Test दोबारा दे सकते हैं।");
+        });
+      });
+      tc.appendChild(rs);
+
+      const dt = el("button", "del", "🗑️ Delete");
+      dt.addEventListener("click", () => {
+        if (!confirm("Test \"" + t.name + "\" और उसके सारे सवाल Database से हमेशा के लिए हटाएँ?")) return;
+        safe(() => update(rootRef, { ["tests/" + t.id]: null, ["questions/" + t.id]: null }));
+      });
+      tc.appendChild(dt);
+      th.appendChild(tc);
+      tbox.appendChild(th);
+
+      // ---- सवाल देखना / एक-एक सवाल हटाना ----
+      const det = document.createElement("details");
+      det.className = "qs";
+      det.open = openTests.has(t.id);
+      det.addEventListener("toggle", () => {
+        if (det.open) openTests.add(t.id); else openTests.delete(t.id);
+      });
+      det.appendChild(el("summary", "", "सवाल देखें (" + qList.length + ")"));
+
+      qList.forEach((q, i) => {
+        const row = el("div", "qrow");
+        const txt = el("div", "", (i + 1) + ". " + q.question + "  →  सही: " + "ABCD"[q.correct]);
+        row.appendChild(txt);
+        const dq = el("button", "del small", "हटाएँ");
+        dq.addEventListener("click", () => {
+          if (!confirm("यह एक सवाल हटाना है?")) return;
+          safe(() => update(rootRef, {
+            ["questions/" + t.id + "/" + q.id]: null,
+            ["tests/" + t.id + "/count"]: Math.max(0, qList.length - 1)
+          }));
+        });
+        row.appendChild(dq);
+        det.appendChild(row);
+      });
+      tbox.appendChild(det);
+      wrap.appendChild(tbox);
+    });
+
+    manageEl.appendChild(wrap);
+  });
+}
+
+function errHandler(err) {
+  manageEl.innerHTML = "";
+  manageEl.appendChild(el("div", "empty", "Database से जुड़ नहीं पाए: " + err.message));
+}
+
+onValue(chaptersRef, (s) => { chapters = s.val() || {}; fillChapterSelect(); renderManage(); }, errHandler);
+onValue(testsRef, (s) => { tests = s.val() || {}; renderManage(); }, errHandler);
+onValue(qsRef, (s) => { qs = s.val() || {}; renderManage(); }, errHandler);
+</script>
+</body>
+</html>
