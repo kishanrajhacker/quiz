@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCQ Quiz</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #f3f5f9; color: #1c2434; }
+  header { background: #2d4fd6; color: #fff; padding: 18px 16px; text-align: center; }
+  header h1 { margin: 0; font-size: 22px; cursor: pointer; }
+  main { max-width: 760px; margin: 0 auto; padding: 16px; }
+  .pagetitle { margin: 4px 0 14px; font-size: 20px; }
+  .progress { text-align: center; font-weight: 600; margin: 8px 0 16px; color: #475069; }
+  .card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  .q { font-weight: 600; font-size: 17px; margin: 0 0 12px; line-height: 1.5; }
+
+  /* Chapter / Test वाले बड़े बटन */
+  .tile { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; text-align: left;
+          background: #fff; border: 2px solid #dfe3ee; border-radius: 12px; padding: 16px; margin-bottom: 12px;
+          font-family: inherit; font-size: 17px; cursor: pointer; color: inherit; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+  .tile:hover { border-color: #2d4fd6; background: #f5f7ff; }
+  .tile .tname { font-weight: 700; }
+  .tile .tsub { font-size: 14px; color: #6b738c; white-space: nowrap; }
+  .tile .badge { font-size: 13px; font-weight: 700; padding: 4px 10px; border-radius: 20px; white-space: nowrap; }
+  .badge.new { background: #eef1ff; color: #2d4fd6; }
+  .badge.going { background: #fff3c4; color: #8a6100; }
+  .badge.done { background: #e6f7ea; color: #146b2b; }
+  .back { background: #fff; border: 2px solid #dfe3ee; border-radius: 8px; padding: 8px 14px; font-size: 15px; font-family: inherit; cursor: pointer; margin-bottom: 12px; }
+  .back:hover { border-color: #2d4fd6; }
+
+  /* विकल्प */
+  .opt { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;
+         background: #f7f8fc; border: 2px solid #dfe3ee; border-radius: 10px; padding: 11px 14px; margin-bottom: 8px;
+         font-size: 16px; cursor: pointer; color: inherit; font-family: inherit; line-height: 1.4; }
+  .opt .dot { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 2px solid #8a93ad; background: #fff;
+              display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; color: #fff; }
+  .opt .txt { flex: 1; }
+  .opt:hover:not(:disabled) { border-color: #2d4fd6; background: #eef1ff; }
+  .opt:hover:not(:disabled) .dot { border-color: #2d4fd6; }
+  .opt:disabled { cursor: not-allowed; }
+  .opt.correct { background: #e6f7ea; border-color: #1f9d3f; color: #146b2b; font-weight: 600; }
+  .opt.correct .dot { background: #1f9d3f; border-color: #1f9d3f; }
+  .opt.wrong { background: #fdeaea; border-color: #d93636; color: #a31f1f; font-weight: 600; }
+  .opt.wrong .dot { background: #d93636; border-color: #d93636; }
+  .opt.reveal { border-color: #1f9d3f; }
+  .opt.reveal .dot { border-color: #1f9d3f; }
+  .empty { text-align: center; color: #6b738c; padding: 40px 10px; }
+
+  /* OMR sheet */
+  .omr h2 { margin: 0 0 4px; font-size: 19px; }
+  .omr .sub { margin: 0 0 12px; font-size: 13px; color: #6b738c; }
+  .omr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px 14px; }
+  .omr-row { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 8px; }
+  .omr-row .num { width: 34px; text-align: right; font-weight: 700; color: #475069; cursor: pointer; text-decoration: underline dotted; }
+  .bubble { width: 36px; height: 36px; border-radius: 50%; border: 2px solid #8a93ad; background: #fff; font-size: 14px; font-weight: 700;
+            color: #475069; cursor: pointer; padding: 0; font-family: inherit; }
+  .bubble:hover:not(:disabled) { border-color: #2d4fd6; background: #eef1ff; }
+  .bubble:disabled { cursor: not-allowed; }
+  .bubble.correct { background: #1f9d3f; border-color: #1f9d3f; color: #fff; }
+  .bubble.wrong { background: #d93636; border-color: #d93636; color: #fff; }
+  .bubble.reveal { border-color: #1f9d3f; color: #1f9d3f; background: #e6f7ea; }
+
+  .result { background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,.12); border: 2px solid #2d4fd6; }
+  .result h2 { margin: 0 0 6px; text-align: center; }
+  .result .big { text-align: center; font-size: 34px; font-weight: 700; margin: 6px 0; }
+  .result .msg { text-align: center; font-size: 22px; font-weight: 700; margin-bottom: 14px; }
+  .result .note { text-align: center; margin-top: 14px; font-size: 14px; color: #475069; background: #f3f5f9; border-radius: 8px; padding: 10px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { border: 1px solid #dfe3ee; padding: 10px; text-align: center; }
+  th { background: #eef1ff; }
+  tr.active td { background: #fff3c4; font-weight: 700; }
+  .err { background: #fdeaea; color: #a31f1f; padding: 12px; border-radius: 8px; margin-bottom: 12px; }
+  footer { text-align: center; padding: 16px; font-size: 13px; }
+  footer a { color: #2d4fd6; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="homeLink">📝 MCQ Quiz</h1>
+</header>
+<main>
+  <div id="error"></div>
+  <div id="view">लोड हो रहा है…</div>
+</main>
+<footer><a href="admin.html">Admin Panel</a></footer>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyC-Y_D0d_YeTC3xF3ckw44GxfW6pAJahmg",
+  authDomain: "coching-58720.firebaseapp.com",
+  databaseURL: "https://coching-58720-default-rtdb.firebaseio.com",
+  projectId: "coching-58720",
+  storageBucket: "coching-58720.firebasestorage.app",
+  messagingSenderId: "711087344030",
+  appId: "1:711087344030:web:92af5e32cae15680dfae8f"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+const ROOT = "questions/v2";
+
+const viewEl = document.getElementById("view");
+const errorEl = document.getElementById("error");
+
+let chapters = {};
+let tests = {};
+let loaded = { chapters: false, tests: false };
+
+// जो Test अभी खुला है उसके सवाल
+let questions = [];
+let qLoaded = false;
+let loadedQFor = null;
+let unsubQ = null;
+
+// इस Test के user के उत्तर (browser में सेव रहते हैं)
+let cur = { testId: null, ver: null, a: {} };
+let scrollPending = false;
+
+/* ---------- छोटे सहायक ---------- */
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+function sorted(obj) {
+  return Object.entries(obj || {})
+    .map(([id, v]) => ({ id, ...v }))
+    .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+}
+function go(hash) { location.hash = hash; }
+
+/* ---------- Browser में उत्तर सेव करना ----------
+   (इसी वजह से Refresh करने पर भी उत्तर लॉक रहते हैं,
+    और Admin के Reset करने पर नया version बनकर सब खुल जाता है) */
+function loadSaved(id, ver) {
+  try {
+    const raw = localStorage.getItem("mcq_" + id);
+    if (raw) {
+      const o = JSON.parse(raw);
+      if (o && o.v === ver) return o;
+    }
+  } catch (e) {}
+  return { v: ver, a: {} };
+}
+function saveState(id, ver, a, extra) {
+  try {
+    localStorage.setItem("mcq_" + id, JSON.stringify(Object.assign({ v: ver, a: a }, extra || {})));
+  } catch (e) {}
+}
+
+/* ---------- Database से सुनना ---------- */
+function errH(err) {
+  errorEl.innerHTML = '<div class="err">Database से जुड़ नहीं पाए: ' + err.message + "</div>";
+}
+onValue(ref(db, ROOT + "/chapters"), (s) => { chapters = s.val() || {}; loaded.chapters = true; errorEl.innerHTML = ""; route(); }, errH);
+onValue(ref(db, ROOT + "/tests"), (s) => { tests = s.val() || {}; loaded.tests = true; errorEl.innerHTML = ""; route(); }, errH);
+
+function ensureQuestions(id) {
+  if (loadedQFor === id) return;
+  if (unsubQ) { unsubQ(); unsubQ = null; }
+  loadedQFor = id;
+  questions = [];
+  qLoaded = false;
+  unsubQ = onValue(ref(db, ROOT + "/questions/" + id), (snap) => {
+    questions = sorted(snap.val());
+    qLoaded = true;
+    if (loadedQFor === id) route();
+  }, errH);
+}
+function leaveTest() {
+  if (unsubQ) { unsubQ(); unsubQ = null; }
+  loadedQFor = null;
+  questions = [];
+  qLoaded = false;
+}
+
+/* ---------- पेज बदलना (Home → Chapter → Test) ---------- */
+function route() {
+  if (!loaded.chapters || !loaded.tests) { viewEl.textContent = "लोड हो रहा है…"; return; }
+  const m = (location.hash || "").match(/^#\/(c|t)\/(.+)$/);
+  if (!m) { leaveTest(); renderHome(); return; }
+  if (m[1] === "c") { leaveTest(); renderChapter(m[2]); return; }
+  renderTest(m[2]);
+}
+window.addEventListener("hashchange", () => { window.scrollTo(0, 0); route(); });
+document.getElementById("homeLink").addEventListener("click", () => go("#/"));
+
+function backBtn(label, hash) {
+  const b = el("button", "back", "← " + label);
+  b.addEventListener("click", () => go(hash));
+  return b;
+}
+
+/* ---------- 1) Home: सारे Chapters ---------- */
+function renderHome() {
+  viewEl.innerHTML = "";
+  viewEl.appendChild(el("h2", "pagetitle", "📚 Chapters"));
+
+  const list = sorted(chapters).filter((c) => c.visible !== false);
+  if (list.length === 0) {
+    viewEl.appendChild(el("div", "empty", "अभी कोई Chapter उपलब्ध नहीं है।"));
+    return;
+  }
+  list.forEach((c) => {
+    const n = sorted(tests).filter((t) => t.chapterId === c.id && t.visible !== false).length;
+    const tile = el("button", "tile");
+    tile.append(el("span", "tname", c.name), el("span", "tsub", n + " Test  ›"));
+    tile.addEventListener("click", () => go("#/c/" + c.id));
+    viewEl.appendChild(tile);
+  });
+}
+
+/* ---------- 2) Chapter: उसके सारे Tests ---------- */
+function renderChapter(id) {
+  const c = chapters[id];
+  if (!c || c.visible === false) { go("#/"); return; }
+
+  viewEl.innerHTML = "";
+  viewEl.appendChild(backBtn("सारे Chapters", "#/"));
+  viewEl.appendChild(el("h2", "pagetitle", c.name));
+
+  const list = sorted(tests).filter((t) => t.chapterId === id && t.visible !== false);
+  if (list.length === 0) {
+    viewEl.appendChild(el("div", "empty", "इस Chapter में अभी कोई Test नहीं है।"));
+    return;
+  }
+
+  list.forEach((t) => {
+    const s = loadSaved(t.id, t.resetVersion || 0);
+    const answered = Object.keys(s.a || {}).length;
+
+    const tile = el("button", "tile");
+    const left = el("span");
+    left.appendChild(el("div", "tname", t.name));
+    left.appendChild(el("div", "tsub", (t.count || 0) + " सवाल"));
+
+    let badge;
+    if (s.done) badge = el("span", "badge done", "✅ पूरा " + s.score + "/" + s.total);
+    else if (answered > 0) badge = el("span", "badge going", "जारी (" + answered + ")");
+    else badge = el("span", "badge new", "नया");
+
+    tile.append(left, badge);
+    tile.addEventListener("click", () => go("#/t/" + t.id));
+    viewEl.appendChild(tile);
+  });
+}
+
+/* ---------- 3) Test: सवाल + OMR + रिज़ल्ट ---------- */
+function choose(id, q, idx) {
+  if (cur.a[q.id] !== undefined) return;           // एक बार क्लिक हो गया तो बदलेगा नहीं
+  cur.a[q.id] = idx;
+  saveState(id, cur.ver, cur.a);
+  if (questions.every((x) => cur.a[x.id] !== undefined)) scrollPending = true;
+  renderTest(id);
+}
+
+function renderTest(id) {
+  const t = tests[id];
+  const ch = t ? chapters[t.chapterId] : null;
+  if (!t || t.visible === false || !ch || ch.visible === false) {
+    leaveTest();
+    go("#/");
+    return;
+  }
+
+  ensureQuestions(id);
+
+  const ver = t.resetVersion || 0;
+  if (cur.testId !== id || cur.ver !== ver) {
+    cur = { testId: id, ver: ver, a: loadSaved(id, ver).a || {} };
+  }
+
+  viewEl.innerHTML = "";
+  viewEl.appendChild(backBtn(ch.name, "#/c/" + t.chapterId));
+  viewEl.appendChild(el("h2", "pagetitle", t.name));
+
+  if (!qLoaded) { viewEl.appendChild(el("div", "empty", "सवाल लोड हो रहे हैं…")); return; }
+  if (questions.length === 0) { viewEl.appendChild(el("div", "empty", "इस Test में अभी सवाल नहीं हैं।")); return; }
+
+  const total = questions.length;
+  const done = questions.filter((q) => cur.a[q.id] !== undefined).length;
+  const score = questions.filter((q) => cur.a[q.id] === q.correct).length;
+
+  viewEl.appendChild(el("div", "progress", done < total ? "उत्तर दिए: " + done + " / " + total : "सभी सवाल पूरे हुए ✅"));
+
+  // ---- सवाल वाले कार्ड ----
+  questions.forEach((q, i) => {
+    const card = el("div", "card");
+    card.id = "q-" + i;
+    card.appendChild(el("p", "q", (i + 1) + ". " + q.question));
+
+    const picked = cur.a[q.id];
+    const answered = picked !== undefined;
+
+    (q.options || []).forEach((text, idx) => {
+      const btn = el("button", "opt");
+      const dot = el("span", "dot");
+      btn.appendChild(dot);
+      btn.appendChild(el("span", "txt", "(" + "ABCD"[idx] + ")  " + text));
+
+      if (answered) {
+        btn.disabled = true;                        // लॉक
+        if (idx === picked && idx === q.correct) { btn.classList.add("correct"); dot.textContent = "✓"; }
+        else if (idx === picked) { btn.classList.add("wrong"); dot.textContent = "✗"; }
+        else if (idx === q.correct) { btn.classList.add("reveal"); }
+      } else {
+        btn.addEventListener("click", () => choose(id, q, idx));
+      }
+      card.appendChild(btn);
+    });
+    viewEl.appendChild(card);
+  });
+
+  // ---- OMR शीट ----
+  const omr = el("div", "card omr");
+  omr.appendChild(el("h2", "", "🟢 OMR शीट"));
+  omr.appendChild(el("p", "sub", "यहाँ भी गोला दबाकर उत्तर दे सकते हैं। सवाल नंबर दबाने पर उस सवाल तक पहुँच जाएँगे।"));
+
+  const grid = el("div", "omr-grid");
+  questions.forEach((q, i) => {
+    const row = el("div", "omr-row");
+    const num = el("span", "num", String(i + 1));
+    num.addEventListener("click", () => {
+      document.getElementById("q-" + i).scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+    row.appendChild(num);
+
+    const picked = cur.a[q.id];
+    const answered = picked !== undefined;
+
+    (q.options || []).forEach((_, idx) => {
+      const b = el("button", "bubble", "ABCD"[idx]);
+      if (answered) {
+        b.disabled = true;
+        if (idx === picked && idx === q.correct) b.classList.add("correct");
+        else if (idx === picked) b.classList.add("wrong");
+        else if (idx === q.correct) b.classList.add("reveal");
+      } else {
+        b.addEventListener("click", () => choose(id, q, idx));
+      }
+      row.appendChild(b);
+    });
+    grid.appendChild(row);
+  });
+  omr.appendChild(grid);
+  viewEl.appendChild(omr);
+
+  // ---- रिज़ल्ट (सब हल होने पर) ----
+  if (done < total) return;
+
+  const pct = (score * 100) / total;
+  const bands = [
+    { min: 90, label: "90% – 100%", msg: "शानदार 🔥" },
+    { min: 75, label: "75% – 89%", msg: "बहुत अच्छा" },
+    { min: 55, label: "55% – 74%", msg: "अच्छा प्रयास" },
+    { min: 0,  label: "0% – 54%",  msg: "एक बार फिर रिवीजन करो" }
+  ];
+  const mine = bands.find((b) => pct >= b.min);
+
+  // पूरा हुआ — इसे याद रखो ताकि Chapter वाले पेज पर ✅ दिखे
+  saveState(id, cur.ver, cur.a, { done: true, score: score, total: total });
+
+  let rows = "";
+  bands.forEach((b) => {
+    rows += '<tr class="' + (b === mine ? "active" : "") + '"><td>' + b.label + "</td><td>" + b.msg + "</td></tr>";
+  });
+
+  const res = el("div", "result");
+  res.innerHTML =
+    "<h2>आपका रिज़ल्ट</h2>" +
+    '<div class="big">' + score + " / " + total + " (" + Math.round(pct) + "%)</div>" +
+    '<div class="msg">' + mine.msg + "</div>" +
+    "<table><tr><th>सही उत्तर (%)</th><th>परिणाम</th></tr>" + rows + "</table>" +
+    '<div class="note">✅ आपने यह Test पूरा कर लिया है। दोबारा देने के लिए Admin से अनुमति लें।</div>';
+  viewEl.appendChild(res);
+
+  if (scrollPending) {
+    scrollPending = false;
+    res.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+}
+
+route();
+</script>
+</body>
+</html>
