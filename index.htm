@@ -125,9 +125,45 @@
   .modal button:active { transform: translateY(3px); box-shadow: 0 1px 0 #b8c0d8; }
   .modal .ok { background: linear-gradient(145deg, #2d4fd6, #1a2f8a); color: #fff; box-shadow: 0 4px 0 #0f1f5c; }
   .modal .cancel { background: linear-gradient(145deg, #e0e3ee, #c8cde0); color: #475069; }
+
+  /* ========== Welcome page ========== */
+  #welcome { position: fixed; inset: 0; z-index: 20000; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+             background: linear-gradient(160deg, #2d4fd6, #8a3fe0 55%, #ff6fae); overflow: hidden; transition: opacity .5s ease; }
+  #welcome.hide { opacity: 0; pointer-events: none; }
+  #wVideo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .w-shade { position: absolute; inset: 0; background: rgba(10,15,40,.35); }
+  .w-content { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+               text-align: center; color: #fff; padding: 20px; text-shadow: 0 3px 10px rgba(0,0,0,.7); }
+  .w-emoji { font-size: 76px; animation: floaty 2.4s ease-in-out infinite; }
+  .w-content h1 { margin: 10px 0 6px; font-size: 30px; line-height: 1.3; }
+  .w-content p { margin: 0; font-size: 17px; opacity: .95; }
+  #wErr { margin-top: 18px; background: rgba(255,255,255,.92); color: #a31f1f; padding: 8px 14px; border-radius: 10px; font-size: 14px; text-shadow: none; display: none; }
+  .w-btn { position: relative; margin-bottom: 44px; border: none; cursor: pointer; font-family: inherit; color: #fff;
+           font-size: 24px; font-weight: 800; padding: 16px 54px; border-radius: 22px; text-shadow: 0 2px 3px rgba(0,0,0,.35);
+           background: linear-gradient(160deg, #ffd34d, #f08a00);
+           box-shadow: 0 9px 0 #a35a00, 0 16px 22px rgba(0,0,0,.4), inset 0 3px 0 rgba(255,255,255,.45);
+           transition: transform .08s ease, box-shadow .08s ease; animation: pulse 1.8s ease-in-out infinite; }
+  .w-btn:hover { filter: brightness(1.08); }
+  .w-btn:active { transform: translateY(7px); box-shadow: 0 2px 0 #a35a00, 0 4px 8px rgba(0,0,0,.4), inset 0 3px 0 rgba(255,255,255,.45); animation: none; }
+  @keyframes floaty { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
 </style>
 </head>
 <body>
+<div id="welcome">
+  <video id="wVideo" autoplay muted loop playsinline preload="auto">
+    <source src="video.mp4" type="video/mp4">
+  </video>
+  <div class="w-shade"></div>
+  <div class="w-content">
+    <div class="w-emoji">📝</div>
+    <h1>MCQ Quiz में आपका स्वागत है</h1>
+    <p>by kishan_raj</p>
+    <div id="wErr">⚠️ video.mp4 नहीं मिली — फाइल का नाम और जगह जाँचो</div>
+  </div>
+  <button class="w-btn" id="welcomeBtn">🚀 Welcome</button>
+</div>
+
 <header>
   <h1 id="homeLink">📝 MCQ Quiz by kishan_raj</h1>
 </header>
@@ -160,6 +196,19 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
 const ROOT = "questions/v2";
+
+/* ---------- Welcome page ---------- */
+const welcomeEl = document.getElementById("welcome");
+const wVideo = document.getElementById("wVideo");
+wVideo.querySelector("source").addEventListener("error", () => {
+  document.getElementById("wErr").style.display = "block";
+});
+wVideo.play().catch(() => {});
+document.getElementById("welcomeBtn").addEventListener("click", () => {
+  welcomeEl.classList.add("hide");
+  setTimeout(() => { welcomeEl.style.display = "none"; wVideo.pause(); }, 500);
+});
+
 
 const viewEl = document.getElementById("view");
 const errorEl = document.getElementById("error");
